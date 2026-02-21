@@ -1,0 +1,195 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Company Dialer</title>
+
+<style>
+body{
+  font-family: Arial;
+  background:#f2f2f2;
+  text-align:center;
+  margin:0;
+  padding:20px;
+}
+
+h2{
+  margin-top:10px;
+}
+
+#display{
+  font-size:28px;
+  margin:20px auto;
+  width:90%;
+  border:none;
+  border-bottom:2px solid #333;
+  background:none;
+  text-align:center;
+  outline:none;
+}
+
+.keypad{
+  display:grid;
+  grid-template-columns: repeat(3, 80px);
+  justify-content:center;
+  gap:15px;
+  margin-top:20px;
+}
+
+.keypad button{
+  width:80px;
+  height:80px;
+  border-radius:50%;
+  border:none;
+  font-size:22px;
+  background:white;
+  box-shadow:0 4px 10px rgba(0,0,0,0.2);
+}
+
+.call-btn{
+  margin-top:25px;
+  width:80px;
+  height:80px;
+  border-radius:50%;
+  background:green;
+  color:white;
+  font-size:20px;
+  border:none;
+  box-shadow:0 4px 10px rgba(0,0,0,0.3);
+}
+
+#timer{
+  margin-top:15px;
+  font-size:20px;
+}
+
+#popup{
+  display:none;
+  position:fixed;
+  bottom:0;
+  left:0;
+  width:100%;
+  background:white;
+  padding:20px;
+  box-shadow:0 -4px 15px rgba(0,0,0,0.3);
+  border-radius:20px 20px 0 0;
+}
+</style>
+</head>
+
+<body>
+
+<h2>Company Dialer</h2>
+
+<input id="display" readonly>
+
+<div class="keypad">
+<button onclick="add('1')">1</button>
+<button onclick="add('2')">2</button>
+<button onclick="add('3')">3</button>
+<button onclick="add('4')">4</button>
+<button onclick="add('5')">5</button>
+<button onclick="add('6')">6</button>
+<button onclick="add('7')">7</button>
+<button onclick="add('8')">8</button>
+<button onclick="add('9')">9</button>
+<button onclick="add('*')">*</button>
+<button onclick="add('0')">0</button>
+<button onclick="add('#')">#</button>
+</div>
+
+<button class="call-btn" onclick="startCall()">📞</button>
+
+<div id="timer">00:00</div>
+
+<div id="popup">
+<h3>Call Feedback</h3>
+
+<select id="feedback">
+<option>Interested</option>
+<option>Not Interested</option>
+<option>Follow Up</option>
+<option>No Response</option>
+</select>
+
+<select id="status">
+<option>Connected</option>
+<option>Not Connected</option>
+</select>
+
+<br><br>
+<button onclick="submitFeedback()">Submit</button>
+</div>
+
+<script>
+
+let number="";
+let seconds=0;
+let timer;
+let startTime;
+let callStarted=false;
+
+const WEBAPP_URL="https://script.google.com/macros/s/AKfycbwvWNsWjgYw9PWZcEt-I0ob7J04BohZrH1aGet3HCsjgZhEzEqoHAc82rgRw5mfPvaY/exec";
+
+function add(n){
+  number+=n;
+  document.getElementById("display").value=number;
+}
+
+function startCall(){
+
+  if(number===""){ alert("Enter Number"); return;}
+
+  startTime=new Date();
+  callStarted=true;
+  seconds=0;
+
+  timer=setInterval(()=>{
+    seconds++;
+    let m=Math.floor(seconds/60);
+    let s=seconds%60;
+    document.getElementById("timer").innerText=
+    (m<10?"0":"")+m+":"+(s<10?"0":"")+s;
+  },1000);
+
+  window.location.href="tel:"+number;
+}
+
+document.addEventListener("visibilitychange", function(){
+  if(!document.hidden && callStarted){
+    document.getElementById("popup").style.display="block";
+  }
+});
+
+function submitFeedback(){
+
+  clearInterval(timer);
+  callStarted=false;
+
+  let endTime=new Date();
+
+  let payload={
+    date:new Date().toLocaleDateString(),
+    name:"Manual Entry",
+    number:number,
+    startTime:startTime.toLocaleTimeString(),
+    endTime:endTime.toLocaleTimeString(),
+    feedback:document.getElementById("feedback").value,
+    status:document.getElementById("status").value
+  };
+
+  fetch(WEBAPP_URL,{
+    method:"POST",
+    body:JSON.stringify(payload)
+  })
+  .then(res=>res.text())
+  .then(()=>{
+    alert("Saved");
+    location.reload();
+  });
+}
+
+</script>
+
+</body>
+</html>
